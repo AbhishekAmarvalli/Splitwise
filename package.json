@@ -9,6 +9,7 @@
     "dev:frontend": "cd frontend && npm run dev",
     "build": "cd frontend && npm run build",
     "start": "cd backend && npm start",
+    "test": "npm test --prefix backend",
     "db:migrate": "cd backend && npm run db:migrate",
     "db:seed": "cd backend && npm run db:seed",
     "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
