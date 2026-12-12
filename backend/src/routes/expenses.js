@@ -181,10 +181,13 @@ router.put('/:id', [
   param('id').isInt(),
   body('description').optional().trim().notEmpty(),
   body('amount').optional().isFloat({ min: 0.01 }),
+  // Optional optimistic-concurrency token: the version the client last read.
+  body('version').optional().isInt({ min: 1 }),
 ], async (req, res) => {
   try {
     const { id } = req.params;
     const { description, amount } = req.body;
+    const expectedVersion = req.body.version !== undefined ? Number(req.body.version) : null;
 
     const { rows: expenseRows } = await db.query('SELECT * FROM expenses WHERE id = $1', [id]);
     if (expenseRows.length === 0) {
@@ -226,13 +229,28 @@ router.put('/:id', [
       return res.status(400).json({ error: 'No fields to update' });
     }
 
-    updates.push('updated_at = CURRENT_TIMESTAMP');
+    updates.push('version = version + 1', 'updated_at = CURRENT_TIMESTAMP');
     values.push(id);
 
+    let where = `id = $${values.length}`;
+    if (expectedVersion !== null) {
+      values.push(expectedVersion);
+      where += ` AND version = $${values.length}`;
+    }
+
     const { rows: updated } = await db.query(
-      `UPDATE expenses SET ${updates.join(', ')} WHERE id = $${values.length} RETURNING *`,
+      `UPDATE expenses SET ${updates.join(', ')} WHERE ${where} RETURNING *`,
       values
     );
+
+    if (updated.length === 0) {
+      // The row moved on (or was deleted) after the client read it.
+      const { rows: current } = await db.query('SELECT * FROM expenses WHERE id = $1', [id]);
+      return res.status(409).json({
+        error: 'Expense changed since it was loaded. Reload and try again.',
+        current: current[0] || null,
+      });
+    }
 
     const io = req.app.get('io');
     io.to(`group-${expenseRows[0].group_id}`).emit('expense-updated', updated[0]);

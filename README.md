@@ -78,10 +78,19 @@ npm run test:unit --prefix backend     # pure logic only, no database
   uses more than *n − 1* transfers
 - `backend/__tests__/api.test.js` — end-to-end HTTP tests: registration, duplicate and
   invalid email rejection, login, groups, members, expenses and balances, including
-  authorisation failures for non-members
+  authorisation failures for non-members and a stale-version edit returning `409`
 
 CI (`.github/workflows/ci.yml`) starts a PostgreSQL 16 service, migrates it, runs the whole
 suite, and builds the frontend on every push and pull request.
+
+## Concurrent edits
+
+Every expense carries an integer `version`. A `PUT /api/expenses/:id` that includes the
+`version` the client last read updates only if it still matches, then increments it; if
+someone else wrote first, the request returns `409` with the current row so the client can
+reload instead of silently overwriting. Omitting `version` keeps the earlier last-write-wins
+behaviour for scripts. The web client does not expose an edit form yet — the endpoint is
+API-only, and the tests cover both paths.
 
 ## How settlement works
 
@@ -115,6 +124,7 @@ payments; after netting it is one — A pays D ₹10.
 | POST | `/api/groups/:id/members` | Add member |
 | DELETE | `/api/groups/:id/members/:uid` | Remove member |
 | POST | `/api/expenses` | Add an expense |
+| PUT | `/api/expenses/:id` | Edit description or amount; send `version` to detect conflicts |
 | GET | `/api/expenses/group/:gid` | Group expenses |
 | GET | `/api/balances/:groupId` | Net balances and suggested transfers |
 | POST | `/api/settlements` | Record a settlement |

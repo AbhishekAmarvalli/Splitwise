@@ -205,6 +205,39 @@ describe('Expenses API', () => {
     expect(res.body[0].description).toBe('Test Dinner');
   });
 
+  test('PUT /api/expenses/:id — updates when the version matches', async () => {
+    const res = await request(app)
+      .put(`/api/expenses/${expenseId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ description: 'Updated Dinner', version: 1 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.description).toBe('Updated Dinner');
+    expect(res.body.version).toBe(2);
+  });
+
+  test('PUT /api/expenses/:id — rejects a stale version with 409', async () => {
+    const res = await request(app)
+      .put(`/api/expenses/${expenseId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ description: 'Stale Dinner', version: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.current.description).toBe('Updated Dinner');
+    expect(res.body.current.version).toBe(2);
+  });
+
+  test('PUT /api/expenses/:id — still updates without a version (last write wins)', async () => {
+    const res = await request(app)
+      .put(`/api/expenses/${expenseId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ description: 'Final Dinner' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.description).toBe('Final Dinner');
+    expect(res.body.version).toBe(3);
+  });
+
   test('POST /api/expenses — rejects missing description', async () => {
     const res = await request(app)
       .post('/api/expenses')

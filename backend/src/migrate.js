@@ -38,6 +38,7 @@ const migrations = [
     amount DECIMAL(12,2) NOT NULL,
     paid_by INT,
     split_type VARCHAR(20) DEFAULT 'equal',
+    version INT NOT NULL DEFAULT 1,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (group_id) REFERENCES "groups"(id) ON DELETE CASCADE,
@@ -75,6 +76,7 @@ const migrations = [
 
   // Additive changes for databases created before these columns existed.
   `ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'cash'`,
+  `ALTER TABLE expenses ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1`,
   `ALTER TABLE settlements ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'cash'`,
 ];
 
