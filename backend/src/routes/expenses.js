@@ -184,6 +184,11 @@ router.put('/:id', [
   // Optional optimistic-concurrency token: the version the client last read.
   body('version').optional().isInt({ min: 1 }),
 ], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   try {
     const { id } = req.params;
     const { description, amount } = req.body;

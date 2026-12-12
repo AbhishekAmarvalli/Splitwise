@@ -238,6 +238,15 @@ describe('Expenses API', () => {
     expect(res.body.version).toBe(3);
   });
 
+  test('PUT /api/expenses/:id — rejects a malformed version', async () => {
+    const res = await request(app)
+      .put(`/api/expenses/${expenseId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ description: 'Bad version', version: 'not-a-number' });
+
+    expect(res.status).toBe(400);
+  });
+
   test('POST /api/expenses — rejects missing description', async () => {
     const res = await request(app)
       .post('/api/expenses')
